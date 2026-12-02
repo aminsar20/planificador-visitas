@@ -12,18 +12,12 @@ export async function POST(req: Request) {
   }
 
   const captchaToken = req.headers.get('x-captcha-token');
-  const tokenCheck = consumeCaptchaToken(captchaToken ?? '') as unknown as {
-    ok: boolean;
-    error?: string;
-    message?: string;
-    code?: number;
-    status?: number;
-  };
+  const tokenCheck = consumeCaptchaToken(captchaToken);
 
-  if (!tokenCheck.ok) {
+  if (!tokenCheck.valid) {
     return NextResponse.json(
-      { error: tokenCheck.error ?? tokenCheck.message ?? 'Token CAPTCHA inválido o ya utilizado.' },
-      { status: tokenCheck.code ?? tokenCheck.status ?? 403 }
+      { error: tokenCheck.message },
+      { status: tokenCheck.status }
     );
   }
 

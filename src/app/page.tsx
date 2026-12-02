@@ -133,8 +133,14 @@ export default function DashboardPage() {
       });
       const data = await res.json();
 
-      if (!res.ok) {
-        setSecurityLog({ status: res.status, message: data.error || 'Solicitud rechazada' });
+      if (!res.ok || !data?.dailyRoutes) {
+        setSecurityLog({
+          status: res.status,
+          message: data?.error || 'Solicitud rechazada por el servidor',
+        });
+        if (res.status === 409 && overrideToken === undefined) {
+          await loadNewCaptcha();
+        }
         return;
       }
 
@@ -551,19 +557,19 @@ export default function DashboardPage() {
   };
 
   const allVisits =
-    currentPlan?.dailyRoutes.flatMap((r) =>
-      r.stops
-        .filter((s) => s.type === 'VISIT')
-        .map((s) => ({
-          date: r.date,
-          personId: r.personId,
-          personName: r.personName,
-          siteName: s.label,
-          start: formatMin(s.serviceStartMin),
-          end: formatMin(s.serviceEndMin),
-          estimated: s.isEstimatedRoute,
-        }))
-    ) ?? [];
+  currentPlan?.dailyRoutes?.flatMap((r) =>
+    r.stops
+      .filter((s) => s.type === 'VISIT')
+      .map((s) => ({
+        date: r.date,
+        personId: r.personId,
+        personName: r.personName,
+        siteName: s.label,
+        start: formatMin(s.serviceStartMin),
+        end: formatMin(s.serviceEndMin),
+        estimated: s.isEstimatedRoute,
+      }))
+  ) ?? [];
 
   const filteredVisits = allVisits.filter((v) => {
     const matchPerson = selectedPersonFilter === 'ALL' || v.personId === selectedPersonFilter;
@@ -573,7 +579,7 @@ export default function DashboardPage() {
     return matchPerson && matchSite;
   });
 
-  const uniqueDates = Array.from(new Set(currentPlan?.dailyRoutes.map((r) => r.date) ?? []));
+  const uniqueDates = Array.from(new Set(currentPlan?.dailyRoutes?.map((r) => r.date) ?? []));
 
   // Clases dinámicas según tema claro / oscuro
   const bgPage = darkMode ? 'bg-zinc-950 text-zinc-100' : 'bg-[#FAFAFA] text-zinc-900';
